@@ -1,6 +1,6 @@
 {
   "name": "new-claude-tab",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Spawn parallel Claude Code sessions in a new terminal tab with an injected prompt.",
   "os": ["darwin"],
   "engines": {
