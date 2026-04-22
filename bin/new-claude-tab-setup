@@ -8,7 +8,10 @@ CLAUDE_DIR="$HOME/.claude"
 CLAUDE_MD="$CLAUDE_DIR/CLAUDE.md"
 CLAUDE_SETTINGS="$CLAUDE_DIR/settings.json"
 MULTISESSION_DEST="$CLAUDE_DIR/MultiSession.md"
-ASSETS_DIR="$(cd "$(dirname "$0")/../assets" && pwd)"
+# Resolve symlink — npm installs via symlink into /usr/local/bin or Homebrew bin
+REAL_SCRIPT="$(readlink "$0" || echo "$0")"
+[[ "$REAL_SCRIPT" != /* ]] && REAL_SCRIPT="$(dirname "$0")/$REAL_SCRIPT"
+ASSETS_DIR="$(cd "$(dirname "$REAL_SCRIPT")/../assets" && pwd)"
 
 echo "Setting up new-claude-tab..."
 
