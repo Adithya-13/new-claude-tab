@@ -1,0 +1,62 @@
+#!/bin/bash
+# new-claude-tab-setup - One-time setup: installs Claude Code integration
+# Run once after: npm install -g new-claude-tab
+
+set -euo pipefail
+
+CLAUDE_DIR="$HOME/.claude"
+CLAUDE_MD="$CLAUDE_DIR/CLAUDE.md"
+CLAUDE_SETTINGS="$CLAUDE_DIR/settings.json"
+MULTISESSION_DEST="$CLAUDE_DIR/MultiSession.md"
+ASSETS_DIR="$(cd "$(dirname "$0")/../assets" && pwd)"
+
+echo "Setting up new-claude-tab..."
+
+# 1. Install MultiSession.md
+mkdir -p "$CLAUDE_DIR"
+cp "$ASSETS_DIR/MultiSession.md" "$MULTISESSION_DEST"
+echo "  Installed MultiSession.md -> ~/.claude/"
+
+# 2. Patch CLAUDE.md
+if [ -f "$CLAUDE_MD" ]; then
+    if grep -q "@MultiSession.md" "$CLAUDE_MD"; then
+        echo "  CLAUDE.md already has @MultiSession.md, skipping"
+    else
+        printf '\n@MultiSession.md\n' >> "$CLAUDE_MD"
+        echo "  Added @MultiSession.md to CLAUDE.md"
+    fi
+else
+    printf '@MultiSession.md\n' > "$CLAUDE_MD"
+    echo "  Created ~/.claude/CLAUDE.md with @MultiSession.md"
+fi
+
+# 3. Patch settings.json permissions
+if [ -f "$CLAUDE_SETTINGS" ]; then
+    if grep -q "new-claude-tab" "$CLAUDE_SETTINGS"; then
+        echo "  settings.json already allows new-claude-tab, skipping"
+    else
+        node -e "
+const fs = require('fs');
+const path = '$CLAUDE_SETTINGS';
+const settings = JSON.parse(fs.readFileSync(path, 'utf8'));
+if (!settings.permissions) settings.permissions = {};
+if (!settings.permissions.allow) settings.permissions.allow = [];
+if (!settings.permissions.allow.includes('Bash(new-claude-tab:*)')) {
+    settings.permissions.allow.unshift('Bash(new-claude-tab:*)');
+    fs.writeFileSync(path, JSON.stringify(settings, null, 2) + '\n');
+}
+"
+        echo "  Added Bash(new-claude-tab:*) to Claude Code permissions"
+    fi
+else
+    echo "  ~/.claude/settings.json not found — skipping permission patch"
+    echo "  To suppress permission prompts, add to your settings.json:"
+    echo '  { "permissions": { "allow": ["Bash(new-claude-tab:*)"] } }'
+fi
+
+echo ""
+echo "Done. Restart any open Claude Code sessions for changes to take effect."
+echo ""
+echo "Usage:"
+echo "  new-claude-tab \"implement the login screen\""
+echo "  new-claude-tab \"fix the auth bug\" ~/Projects/my-app"

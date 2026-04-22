@@ -1,0 +1,106 @@
+#!/bin/bash
+# new-claude-tab - Open a new terminal tab and launch Claude Code with an injected prompt
+# Supports: Superset, iTerm2, Terminal.app, Kitty, Warp, Ghostty
+# Usage: new-claude-tab "your prompt" [working-dir]
+
+set -euo pipefail
+
+PROMPT="${1:?Usage: new-claude-tab 'prompt' [dir]}"
+WORKDIR="${2:-$PWD}"
+
+WORKDIR="$(cd "$WORKDIR" && pwd)"
+
+# Write command to a temp file — avoids keystroke length/escaping limits
+TMPFILE="$(mktemp /tmp/claude-launch-XXXXXX)"
+chmod 700 "$TMPFILE"
+printf '#!/bin/bash\ncd %q && claude %q\nrm -f %q\n' \
+    "$WORKDIR" "$PROMPT" "$TMPFILE" > "$TMPFILE"
+
+TERM_APP="${TERM_PROGRAM:-}"
+
+open_superset() {
+    osascript << ASEOF
+tell application "Superset"
+    activate
+end tell
+delay 0.3
+tell application "System Events"
+    tell process "Superset"
+        keystroke "t" using command down
+        delay 0.8
+        keystroke "bash $TMPFILE"
+        key code 36
+    end tell
+end tell
+ASEOF
+}
+
+open_iterm2() {
+    osascript << ASEOF
+tell application "iTerm2"
+    activate
+    tell current window
+        create tab with default profile
+        delay 0.5
+        tell current session of current tab
+            write text "bash $TMPFILE"
+        end tell
+    end tell
+end tell
+ASEOF
+}
+
+open_terminal_app() {
+    osascript << ASEOF
+tell application "Terminal"
+    activate
+end tell
+delay 0.3
+tell application "System Events"
+    tell process "Terminal"
+        keystroke "t" using command down
+        delay 0.8
+        keystroke "bash $TMPFILE"
+        key code 36
+    end tell
+end tell
+ASEOF
+}
+
+open_kitty() {
+    # Requires: allow_remote_control yes in kitty.conf
+    kitty @ launch --type=tab --title="Claude" bash "$TMPFILE"
+}
+
+open_generic() {
+    local app_name="$1"
+    osascript << ASEOF
+tell application "$app_name"
+    activate
+end tell
+delay 0.3
+tell application "System Events"
+    tell process "$app_name"
+        keystroke "t" using command down
+        delay 1.0
+        keystroke "bash $TMPFILE"
+        key code 36
+    end tell
+end tell
+ASEOF
+}
+
+case "$TERM_APP" in
+    Superset)       open_superset ;;
+    iTerm.app)      open_iterm2 ;;
+    Apple_Terminal) open_terminal_app ;;
+    kitty)          open_kitty ;;
+    WarpTerminal)   open_generic "Warp" ;;
+    ghostty)        open_generic "Ghostty" ;;
+    *)
+        echo "new-claude-tab: unsupported terminal '$TERM_APP'" >&2
+        echo "Supported: Superset, iTerm2, Terminal.app, Kitty, Warp, Ghostty" >&2
+        rm -f "$TMPFILE"
+        exit 1
+        ;;
+esac
