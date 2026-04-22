@@ -2,14 +2,25 @@
   "name": "new-claude-tab",
   "version": "1.0.1",
   "description": "Spawn parallel Claude Code sessions in a new terminal tab with an injected prompt.",
-  "os": ["darwin"],
+  "os": [
+    "darwin"
+  ],
   "engines": {
     "node": ">=16"
   },
   "bin": {
-    "new-claude-tab": "./bin/new-claude-tab",
-    "new-claude-tab-setup": "./bin/new-claude-tab-setup"
+    "new-claude-tab": "bin/new-claude-tab",
+    "new-claude-tab-setup": "bin/new-claude-tab-setup"
   },
-  "keywords": ["claude", "claude-code", "ai", "terminal", "orchestration", "multi-agent", "superset", "iterm2"],
+  "keywords": [
+    "claude",
+    "claude-code",
+    "ai",
+    "terminal",
+    "orchestration",
+    "multi-agent",
+    "superset",
+    "iterm2"
+  ],
   "license": "MIT"
 }
